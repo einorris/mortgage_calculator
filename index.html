@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hypothekenrechner Bayern</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface2: #334155;
+      --border: #475569;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #ef4444;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --input-bg: #0f172a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      padding: 24px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    header { margin-bottom: 24px; }
+    header h1 { font-size: 1.5rem; font-weight: 700; }
+    header p { color: var(--muted); font-size: 0.875rem; margin-top: 4px; }
+
+    /* Shared params card */
+    .shared-params {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .shared-params > h2 {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 14px;
+    }
+
+    /* Advanced toggle */
+    .advanced-toggle {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.75rem;
+      margin-top: 14px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 0.15s;
+    }
+    .advanced-toggle:hover { color: var(--text); }
+    .advanced-content { display: none; }
+    .advanced-content.open { display: block; }
+    .advanced-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .advanced-note {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    /* Input group */
+    .input-group label {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .input-wrapper { position: relative; display: flex; align-items: center; }
+    .input-prefix, .input-suffix {
+      position: absolute;
+      color: var(--muted);
+      font-size: 0.875rem;
+      pointer-events: none;
+      user-select: none;
+    }
+    .input-prefix { left: 10px; }
+    .input-suffix { right: 10px; }
+    input[type="number"] {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 32px 8px 10px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+      -moz-appearance: textfield;
+    }
+    input[type="number"].has-prefix { padding-left: 26px; }
+    input[type="number"]:focus { border-color: #60a5fa; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { opacity: 0.5; }
+
+    /* Panels */
+    .panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 720px) { .panels { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .panel-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .dot-red   { background: var(--accent); }
+    .dot-green { background: var(--green); }
+    .panel-header h2 { font-size: 0.95rem; font-weight: 600; }
+
+    .panel-input { margin-bottom: 16px; }
+
+    /* Result rows */
+    .results {
+      background: var(--input-bg);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 4px 0;
+      font-size: 0.875rem;
+    }
+    .result-row .rlabel { color: var(--muted); }
+    .result-row .rvalue { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .result-row.sub {
+      padding-left: 14px;
+      font-size: 0.8125rem;
+    }
+    .result-row.sub .rlabel { color: #64748b; }
+    .result-row.sub .rvalue { color: var(--muted); }
+    .result-row.sep {
+      border-top: 1px solid var(--border);
+      margin-top: 6px;
+      padding-top: 9px;
+    }
+    .result-row.bold .rlabel,
+    .result-row.bold .rvalue { font-weight: 600; color: var(--text); }
+
+    /* Highlight boxes */
+    .total-box {
+      background: var(--surface2);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .total-box .tlabel { font-size: 0.8125rem; color: var(--muted); }
+    .total-box .tvalue { font-size: 1.375rem; font-weight: 700; }
+    .tvalue-red   { color: var(--accent); }
+    .tvalue-green { color: var(--green); }
+
+    .restschuld-box {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .restschuld-box .tlabel { font-size: 0.8125rem; color: var(--muted); line-height: 1.4; }
+    .restschuld-box .tsub   { font-size: 0.7rem; color: #64748b; display: block; margin-top: 2px; }
+    .restschuld-box .tvalue { font-size: 1.1rem; font-weight: 700; color: var(--amber); white-space: nowrap; margin-left: 12px; }
+
+    .error-msg {
+      color: #fca5a5;
+      font-size: 0.875rem;
+      padding: 12px;
+      background: rgba(239, 68, 68, 0.1);
+      border-radius: 8px;
+      border: 1px solid rgba(239, 68, 68, 0.25);
+    }
+
+    footer {
+      text-align: center;
+      color: #475569;
+      font-size: 0.72rem;
+      margin-top: 24px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Hypothekenrechner Bayern</h1>
+    <p>PLZ 85435 · Alle Kaufnebenkosten Bayern inklusive · Angaben ohne Gewähr</p>
+  </header>
+
+  <!-- ── Shared parameters ── -->
+  <div class="shared-params">
+    <h2>Gemeinsame Parameter</h2>
+    <div class="params-grid">
+
+      <div class="input-group">
+        <label>Zinssatz (p.a.)</label>
+        <div class="input-wrapper">
+          <input type="number" id="rate" value="3.5" step="0.1" min="0" max="20" oninput="calculateAll()">
+          <span class="input-suffix">%</span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>Anfangstilgung (p.a.)</label>
+        <div class="input-wrapper">
+          <input type="number" id="tilgung" value="2" step="0.1" min="0.1" max="20" oninput="calculateAll()">
+          <span class="input-suffix">%</span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>Zinsbindung</label>
+        <div class="input-wrapper">
+          <input type="number" id="term" value="10" step="1" min="1" max="30" oninput="calculateAll()">
+          <span class="input-suffix">Jahre</span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>Eigenkapital</label>
+        <div class="input-wrapper">
+          <span class="input-prefix">€</span>
+          <input type="number" id="downpayment" value="200000" step="5000" min="0" oninput="calculateAll()" class="has-prefix">
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>Nebenkosten lfd. / Monat</label>
+        <div class="input-wrapper">
+          <span class="input-prefix">€</span>
+          <input type="number" id="monthlyNebenkosten" value="500" step="50" min="0" oninput="calculateAll()" class="has-prefix">
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>Maklerprovision (Käufer)</label>
+        <div class="input-wrapper">
+          <input type="number" id="agentFee" value="3.57" step="0.01" min="0" max="10" oninput="calculateAll()">
+          <span class="input-suffix">%</span>
+        </div>
+      </div>
+
+    </div>
+
+    <button class="advanced-toggle" onclick="toggleAdvanced()">
+      <span id="advancedArrow">▶</span>
+      Kaufnebenkosten Bayern bearbeiten (Grunderwerbsteuer, Notar, Grundbuch)
+    </button>
+    <div class="advanced-content" id="advancedContent">
+      <div class="advanced-note">Standard-Sätze für Bayern. Nur ändern, wenn abweichende Konditionen vorliegen.</div>
+      <div class="advanced-grid">
+        <div class="input-group">
+          <label>Grunderwerbsteuer</label>
+          <div class="input-wrapper">
+            <input type="number" id="grunderwerbsteuer" value="3.5" step="0.1" min="0" max="10" oninput="calculateAll()">
+            <span class="input-suffix">%</span>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Notarkosten</label>
+          <div class="input-wrapper">
+            <input type="number" id="notarkosten" value="1.5" step="0.1" min="0" max="5" oninput="calculateAll()">
+            <span class="input-suffix">%</span>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Grundbucheintrag</label>
+          <div class="input-wrapper">
+            <input type="number" id="grundbuch" value="0.5" step="0.1" min="0" max="3" oninput="calculateAll()">
+            <span class="input-suffix">%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Side-by-side panels ── -->
+  <div class="panels">
+
+    <!-- Left: Forward — price → monthly payment -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-dot dot-red"></div>
+        <h2>Monatliche Rate berechnen</h2>
+      </div>
+      <div class="panel-input">
+        <div class="input-group">
+          <label>Kaufpreis der Immobilie</label>
+          <div class="input-wrapper">
+            <span class="input-prefix">€</span>
+            <input type="number" id="propertyPrice" value="500000" step="5000" min="0" oninput="calculateForward()" class="has-prefix">
+          </div>
+        </div>
+      </div>
+      <div id="forwardResult"></div>
+    </div>
+
+    <!-- Right: Reverse — monthly budget → max price -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-dot dot-green"></div>
+        <h2>Maximalen Kaufpreis berechnen</h2>
+      </div>
+      <div class="panel-input">
+        <div class="input-group">
+          <label>Gewünschte monatliche Belastung</label>
+          <div class="input-wrapper">
+            <span class="input-prefix">€</span>
+            <input type="number" id="monthlyBudget" value="3000" step="100" min="0" oninput="calculateReverse()" class="has-prefix">
+          </div>
+        </div>
+      </div>
+      <div id="reverseResult"></div>
+    </div>
+
+  </div>
+
+  <footer>
+    Alle Angaben ohne Gewähr · Kaufnebenkosten Bayern (PLZ 85435)<br>
+    Annuität = Zins + Anfangstilgung · Zinsbindung ≠ Gesamtlaufzeit · nach Zinsbindung Anschlussfinanzierung erforderlich<br>
+    Maklerprovision gem. §656c BGB (max. 50&thinsp;% der Gesamtprovision für Käufer)
+  </footer>
+
+  <script>
+    // ── Formatting ───────────────────────────────────────────
+    function fmt(val) {
+      return val.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+    function fmtEur(val) {
+      return '\u20ac\u00a0' + fmt(Math.round(val));
+    }
+    function fmtYears(months) {
+      const y = Math.floor(months / 12);
+      const m = Math.round(months % 12);
+      return m > 0 ? `${y}\u00a0J. ${m}\u00a0Mo.` : `${y}\u00a0Jahre`;
+    }
+
+    // ── Read shared parameters ───────────────────────────────
+    function getParams() {
+      return {
+        rate:              parseFloat(document.getElementById('rate').value)               || 0,
+        tilgung:           parseFloat(document.getElementById('tilgung').value)            || 0,
+        term:              parseFloat(document.getElementById('term').value)               || 0,
+        downpayment:       parseFloat(document.getElementById('downpayment').value)        || 0,
+        monthlyNk:         parseFloat(document.getElementById('monthlyNebenkosten').value) || 0,
+        agentFee:          parseFloat(document.getElementById('agentFee').value)           || 0,
+        grunderwerbsteuer: parseFloat(document.getElementById('grunderwerbsteuer').value)  || 0,
+        notarkosten:       parseFloat(document.getElementById('notarkosten').value)        || 0,
+        grundbuch:         parseFloat(document.getElementById('grundbuch').value)          || 0,
+      };
+    }
+
+    // ── Core math ────────────────────────────────────────────
+
+    // Total one-time Kaufnebenkosten as a fraction of property price
+    function nkPct(p) {
+      return (p.grunderwerbsteuer + p.notarkosten + p.grundbuch + p.agentFee) / 100;
+    }
+
+    // Kaufnebenkosten breakdown in euros
+    function nkBreakdown(price, p) {
+      const gew = price * p.grunderwerbsteuer / 100;
+      const not = price * p.notarkosten       / 100;
+      const gb  = price * p.grundbuch         / 100;
+      const mak = price * p.agentFee          / 100;
+      return { gew, not, gb, mak, total: gew + not + gb + mak };
+    }
+
+    /*
+     * German annuity (Annuität):
+     *   Monthly payment R = Loan × (z + t₀) / 12
+     *   where z  = annual interest rate (decimal)
+     *         t₀ = annual initial repayment rate / Anfangstilgung (decimal)
+     *
+     * The payment R stays constant. Each month, interest on the outstanding
+     * balance is deducted first; the remainder increases the repayment share.
+     * The payment is NOT calculated over the Zinsbindung period alone — it is
+     * calculated from the initial rate and tilgung and remains unchanged until
+     * the Zinsbindung ends and refinancing is required.
+     */
+    function annuityPayment(loan, p) {
+      const z  = p.rate    / 100;
+      const t0 = p.tilgung / 100;
+      return loan * (z + t0) / 12;
+    }
+
+    /*
+     * Outstanding balance (Restschuld) after n months:
+     *   B_n = L × (1+r)^n  −  R × ((1+r)^n − 1) / r
+     *   where r = z/12 (monthly interest rate)
+     *
+     * When z = 0 (zero interest), Restschuld = L − R×n.
+     */
+    function restschuld(loan, monthlyPayment, annualRatePct, afterMonths) {
+      if (afterMonths <= 0) return loan;
+      const r = annualRatePct / 100 / 12;
+      if (r === 0) return Math.max(0, loan - monthlyPayment * afterMonths);
+      const factor = Math.pow(1 + r, afterMonths);
+      return loan * factor - monthlyPayment * (factor - 1) / r;
+    }
+
+    /*
+     * Estimated total loan term in months (until full repayment at current rate):
+     *   n = −ln(t₀/12 / (r + t₀/12)) / ln(1+r)
+     *
+     * This is informational — after the Zinsbindung the rate will change.
+     */
+    function totalTermMonths(loan, monthlyPayment, annualRatePct) {
+      const r = annualRatePct / 100 / 12;
+      if (r === 0) return monthlyPayment > 0 ? loan / monthlyPayment : Infinity;
+      // guard: if monthly payment barely covers interest, loan never paid off
+      if (monthlyPayment <= loan * r) return Infinity;
+      return Math.log(monthlyPayment / (monthlyPayment - loan * r)) / Math.log(1 + r);
+    }
+
+    // Max loan from a fixed monthly annuity payment
+    //   R = L × (z + t₀) / 12  →  L = R × 12 / (z + t₀)
+    function maxLoanFromAnnuity(monthlyPayment, p) {
+      const combined = (p.rate + p.tilgung) / 100;
+      if (combined <= 0) return 0;
+      return monthlyPayment * 12 / combined;
+    }
+
+    // ── Render helpers ───────────────────────────────────────
+    function row(label, value, cls = '') {
+      return `<div class="result-row ${cls}"><span class="rlabel">${label}</span><span class="rvalue">${value}</span></div>`;
+    }
+    function subrow(label, value) {
+      return row(label, value, 'sub');
+    }
+
+    // ── Forward calculation ──────────────────────────────────
+    function calculateForward() {
+      const p     = getParams();
+      const price = parseFloat(document.getElementById('propertyPrice').value) || 0;
+      const el    = document.getElementById('forwardResult');
+
+      if (price <= 0 || p.term <= 0) {
+        el.innerHTML = '<p class="error-msg">Bitte gültige Werte eingeben.</p>';
+        return;
+      }
+
+      const nk    = nkBreakdown(price, p);
+      const total = price + nk.total;
+      const loan  = total - p.downpayment;
+
+      if (loan <= 0) {
+        el.innerHTML = '<p class="error-msg">Eigenkapital übersteigt den Gesamtkaufpreis inkl. Nebenkosten.</p>';
+        return;
+      }
+
+      // Annuity = Loan × (Zinssatz + Tilgung) / 12
+      const mortgage    = annuityPayment(loan, p);
+      const totalMonthly = mortgage + p.monthlyNk;
+
+      // Month-1 split (illustrative)
+      const month1Zins     = loan * p.rate    / 100 / 12;
+      const month1Tilgung  = loan * p.tilgung / 100 / 12;
+
+      // Restschuld after Zinsbindung
+      const rs = restschuld(loan, mortgage, p.rate, p.term * 12);
+
+      // Estimated full term
+      const totalMonths = totalTermMonths(loan, mortgage, p.rate);
+      const termInfo = isFinite(totalMonths)
+        ? `ca. ${fmtYears(totalMonths)} Gesamtlaufzeit bei gleichem Zinssatz`
+        : 'Rate deckt nicht die Zinsen — Tilgung erhöhen';
+
+      el.innerHTML = `
+        <div class="results">
+          ${row('Kaufpreis', fmtEur(price))}
+          ${row('Kaufnebenkosten (einmalig)', fmtEur(nk.total), 'sep')}
+          ${subrow(`Grunderwerbsteuer (${p.grunderwerbsteuer}\u00a0%)`, fmtEur(nk.gew))}
+          ${subrow(`Notarkosten (${p.notarkosten}\u00a0%)`,             fmtEur(nk.not))}
+          ${subrow(`Grundbucheintrag (${p.grundbuch}\u00a0%)`,          fmtEur(nk.gb))}
+          ${subrow(`Maklerprovision (${p.agentFee}\u00a0%)`,            fmtEur(nk.mak))}
+          ${row('Gesamtkaufpreis', fmtEur(total), 'sep bold')}
+          ${row('Eigenkapital', '− ' + fmtEur(p.downpayment))}
+          ${row('Darlehensbetrag', fmtEur(loan), 'sep bold')}
+          ${row('Monatliche Annuität', fmtEur(mortgage), 'sep bold')}
+          ${subrow(`davon Zins (Monat 1)`,    fmtEur(month1Zins))}
+          ${subrow(`davon Tilgung (Monat 1)`, fmtEur(month1Tilgung))}
+          ${row('Nebenkosten lfd. / Monat', '+ ' + fmtEur(p.monthlyNk))}
+        </div>
+        <div class="total-box">
+          <span class="tlabel">Gesamte monatliche Belastung</span>
+          <span class="tvalue tvalue-red">${fmtEur(totalMonthly)}&thinsp;/&thinsp;Mo.</span>
+        </div>
+        <div class="restschuld-box">
+          <span class="tlabel">
+            Restschuld nach ${p.term}\u00a0Jahren (Zinsbindungsende)
+            <span class="tsub">Anschlussfinanzierung erforderlich · ${termInfo}</span>
+          </span>
+          <span class="tvalue">${fmtEur(rs)}</span>
+        </div>`;
+    }
+
+    // ── Reverse calculation ──────────────────────────────────
+    function calculateReverse() {
+      const p      = getParams();
+      const budget = parseFloat(document.getElementById('monthlyBudget').value) || 0;
+      const el     = document.getElementById('reverseResult');
+
+      if (budget <= 0 || p.term <= 0) {
+        el.innerHTML = '<p class="error-msg">Bitte gültige Werte eingeben.</p>';
+        return;
+      }
+
+      const availForMortgage = budget - p.monthlyNk;
+
+      if (availForMortgage <= 0) {
+        el.innerHTML = '<p class="error-msg">Budget deckt nicht einmal die laufenden Nebenkosten (' + fmtEur(p.monthlyNk) + ').</p>';
+        return;
+      }
+
+      // From R = L × (z + t₀) / 12  →  L = R × 12 / (z + t₀)
+      const loan       = maxLoanFromAnnuity(availForMortgage, p);
+      const affordable = loan + p.downpayment;
+      const price      = affordable / (1 + nkPct(p));
+      const nk         = nkBreakdown(price, p);
+      const total      = price + nk.total;
+
+      // Restschuld after Zinsbindung
+      const rs = restschuld(loan, availForMortgage, p.rate, p.term * 12);
+
+      // Month-1 split
+      const month1Zins    = loan * p.rate    / 100 / 12;
+      const month1Tilgung = loan * p.tilgung / 100 / 12;
+
+      // Estimated full term
+      const totalMonths = totalTermMonths(loan, availForMortgage, p.rate);
+      const termInfo = isFinite(totalMonths)
+        ? `ca. ${fmtYears(totalMonths)} Gesamtlaufzeit bei gleichem Zinssatz`
+        : 'Rate deckt nicht die Zinsen — Tilgung erhöhen';
+
+      el.innerHTML = `
+        <div class="total-box" style="margin-bottom:12px">
+          <span class="tlabel">Maximaler Kaufpreis</span>
+          <span class="tvalue tvalue-green">${fmtEur(price)}</span>
+        </div>
+        <div class="results">
+          ${row('Darlehensbetrag', fmtEur(loan))}
+          ${row('Eigenkapital', '+ ' + fmtEur(p.downpayment))}
+          ${row('Kaufnebenkosten (einmalig)', fmtEur(nk.total), 'sep')}
+          ${subrow(`Grunderwerbsteuer (${p.grunderwerbsteuer}\u00a0%)`, fmtEur(nk.gew))}
+          ${subrow(`Notarkosten (${p.notarkosten}\u00a0%)`,             fmtEur(nk.not))}
+          ${subrow(`Grundbucheintrag (${p.grundbuch}\u00a0%)`,          fmtEur(nk.gb))}
+          ${subrow(`Maklerprovision (${p.agentFee}\u00a0%)`,            fmtEur(nk.mak))}
+          ${row('Gesamtkaufpreis', fmtEur(total), 'sep bold')}
+          ${row('Monatliche Annuität', fmtEur(availForMortgage), 'sep bold')}
+          ${subrow(`davon Zins (Monat 1)`,    fmtEur(month1Zins))}
+          ${subrow(`davon Tilgung (Monat 1)`, fmtEur(month1Tilgung))}
+          ${row('Nebenkosten lfd. / Monat', '+ ' + fmtEur(p.monthlyNk))}
+          ${row('Budget gesamt / Monat', fmtEur(budget), 'sep bold')}
+        </div>
+        <div class="restschuld-box">
+          <span class="tlabel">
+            Restschuld nach ${p.term}\u00a0Jahren (Zinsbindungsende)
+            <span class="tsub">Anschlussfinanzierung erforderlich · ${termInfo}</span>
+          </span>
+          <span class="tvalue">${fmtEur(rs)}</span>
+        </div>`;
+    }
+
+    // ── Run both ─────────────────────────────────────────────
+    function calculateAll() {
+      calculateForward();
+      calculateReverse();
+    }
+
+    function toggleAdvanced() {
+      const content = document.getElementById('advancedContent');
+      const arrow   = document.getElementById('advancedArrow');
+      content.classList.toggle('open');
+      arrow.textContent = content.classList.contains('open') ? '▼' : '▶';
+    }
+
+    calculateAll();
+  </script>
+</body>
+</html>
